@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Minimal Blog</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+* { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+body {
+  margin: 0; background: #f6f7f8; color: #222;
+}
+.container {
+  max-width: 800px; margin: auto; padding: 40px 20px;
+}
+.card {
+  background: #fff; padding: 30px;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.05);
+  margin-bottom: 30px;
+}
+h1, h2 { margin-top: 0; }
+input, textarea, button {
+  width: 100%; padding: 12px;
+  margin: 10px 0; border-radius: 8px;
+  border: 1px solid #ddd; font-size: 15px;
+}
+textarea { resize: vertical; min-height: 120px; }
+button {
+  background: #222; color: #fff;
+  cursor: pointer; border: none;
+}
+button:hover { opacity: 0.9; }
+.post {
+  border-bottom: 1px solid #eee;
+  padding-bottom: 20px; margin-bottom: 20px;
+}
+.date {
+  font-size: 13px; color: #666;
+  margin-bottom: 8px;
+}
+.hidden { display: none; }
+.logout {
+  text-align: right; font-size: 14px;
+}
+.logout span {
+  cursor: pointer; color: #666;
+}
+
+/* Delete button style (kept minimal) */
+.delete-btn {
+  background: #b3261e;
+  color: #fff;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  margin-top: 10px;
+}
+.delete-btn:hover { opacity: 0.95; }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- LOGIN -->
+  <div id="loginBox" class="card">
+    <h2>Admin Login</h2>
+    <input id="username" placeholder="Username">
+    <input id="password" type="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <p id="loginError" style="color:red"></p>
+  </div>
+
+  <!-- BLOG ADMIN -->
+  <div id="adminBox" class="hidden">
+    <div class="logout"><span onclick="logout()">Logout</span></div>
+
+    <div class="card">
+      <h2>New Post</h2>
+      <input id="postTitle" placeholder="Post title">
+      <textarea id="postContent" placeholder="Write something..."></textarea>
+      <button onclick="addPost()">Publish</button>
+    </div>
+
+    <div class="card">
+      <h2>Posts</h2>
+      <div id="posts"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const USER = "admin";
+const PASS = "admin";
+
+function login() {
+  const u = document.getElementById('username').value;
+  const p = document.getElementById('password').value;
+
+  if (u === USER && p === PASS) {
+    localStorage.setItem("loggedIn", "true");
+    showAdmin();
+  } else {
+    document.getElementById('loginError').textContent = "Invalid credentials";
+  }
+}
+
+function logout() {
+  localStorage.removeItem("loggedIn");
+  location.reload();
+}
+
+function showAdmin() {
+  document.getElementById('loginBox').classList.add("hidden");
+  document.getElementById('adminBox').classList.remove("hidden");
+  renderPosts();
+}
+
+function addPost() {
+  const titleEl = document.getElementById('postTitle');
+  const contentEl = document.getElementById('postContent');
+
+  const title = titleEl.value.trim();
+  const content = contentEl.value.trim();
+  if (!title || !content) return;
+
+  const posts = JSON.parse(localStorage.getItem("posts") || "[]");
+  posts.unshift({
+    title,
+    content,
+    date: new Date().toLocaleDateString()
+  });
+
+  localStorage.setItem("posts", JSON.stringify(posts));
+  titleEl.value = "";
+  contentEl.value = "";
+  renderPosts();
+}
+
+function deletePost(idx) {
+  const posts = JSON.parse(localStorage.getItem("posts") || "[]");
+  const post = posts[idx];
+  const confirmMsg = post ? `Delete "${post.title}"?` : "Delete this post?";
+  if (!confirm(confirmMsg)) return;
+
+  posts.splice(idx, 1);
+  localStorage.setItem("posts", JSON.stringify(posts));
+  renderPosts();
+}
+
+function renderPosts() {
+  const posts = JSON.parse(localStorage.getItem("posts") || "[]");
+  const postsDiv = document.getElementById("posts");
+  postsDiv.innerHTML = "";
+
+  if (posts.length === 0) {
+    postsDiv.innerHTML = `<p style="color:#666">No posts yet.</p>`;
+    return;
+  }
+
+  posts.forEach((p, i) => {
+    const postHtml = `
+      <div class="post">
+        <h3>${escapeHtml(p.title)}</h3>
+        <div class="date">📅 ${escapeHtml(p.date || "")}</div>
+        <p>${escapeHtml(p.content).replace(/\n/g,"<br>")}</p>
+        <button class="delete-btn" onclick="deletePost(${i})">Delete</button>
+      </div>
+    `;
+    postsDiv.insertAdjacentHTML('beforeend', postHtml);
+  });
+}
+
+/* Simple HTML escaping for safe rendering */
+function escapeHtml(str = "") {
+  return String(str)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+if (localStorage.getItem("loggedIn")) {
+  showAdmin();
+}
+</script>
+
+</body>
+</html>
